@@ -1,20 +1,145 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mirror Laser Game</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mirror-Laser Game</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-    <canvas id="gl-canvas"></canvas>
+<body data-screen="title">
+  <!-- WebGL 게임판 (플레이 화면에서만 보임) -->
+  <canvas id="gl-canvas"></canvas>
 
-    <div id = "hud">
-        <div id="title">Mirror Laser Game</div>
-        <div id="level-info">Stage 1-1</div>
+  <!-- ================= 첫 화면 ================= -->
+  <section id="screen-title" class="screen">
+    <!-- 배경 레이저 장식 -->
+    <svg class="laser-bg" viewBox="0 0 1280 800" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="40"   y1="395" x2="580"  y2="0"   />
+      <line x1="355"  y1="92"  x2="965"  y2="800" />
+      <line x1="230"  y1="800" x2="1280" y2="220" />
+      <line x1="1005" y1="12"  x2="1275" y2="800" />
+    </svg>
+    <h1 class="logo">Mirror-Laser Game</h1>
+    <p class="logo-sub">거울을 놓아 레이저를 깃발까지 보내세요</p>
+    <div class="menu">
+      <button class="btn" id="btn-howto">게임 방법</button>
+      <button class="btn primary" id="btn-start">게임 시작</button>
+      <button class="btn" id="btn-new">새로 시작</button>
     </div>
+  </section>
 
-    <script type ="module" src="js/main.js"></script>
+  <!-- ================= 스테이지 선택 ================= -->
+  <section id="screen-stages" class="screen">
+    <h2 class="screen-title">스테이지 선택</h2>
+    <div id="stage-grid" class="card-grid stages"></div>
+    <button class="icon-btn back" id="btn-stages-back" title="뒤로">↩</button>
+  </section>
+
+  <!-- ================= 레벨 선택 ================= -->
+  <section id="screen-levels" class="screen">
+    <h2 class="screen-title" id="levels-title">STAGE 1</h2>
+    <div id="level-grid" class="card-grid levels"></div>
+    <button class="icon-btn back" id="btn-levels-back" title="뒤로">↩</button>
+  </section>
+
+  <!-- ================= 플레이 화면 ================= -->
+  <section id="screen-play" class="screen">
+    <div id="hud">
+      <div id="level-info">STAGE 1-1 · 실험실</div>
+      <div id="flag-info">깃발 0 / 1</div>
+    </div>
+    <!-- 아래 상자: 거울 보관함 + 초기화 -->
+    <div id="tray">
+      <div id="tray-slots"></div>
+      <div class="tray-hint">거울을 끌어서 게임판에 놓기 · 클릭 후 Q/E 회전 · 밖으로 끌면 회수</div>
+      <button class="tray-reset" id="btn-reset">초기화</button>
+    </div>
+  </section>
+
+  <!-- 설정 버튼 (모든 화면) -->
+  <button class="icon-btn gear" id="btn-settings" title="설정">
+    <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
+      <path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/>
+    </svg>
+  </button>
+
+  <!-- ================= 창(모달) ================= -->
+  <!-- 게임 방법 -->
+  <div class="modal" id="modal-howto">
+    <div class="panel wide">
+      <h3>게임 방법</h3>
+      <div class="howto">
+        <!-- 레이저 배치 예시 그림 -->
+        <svg class="howto-fig" viewBox="0 0 280 200" aria-hidden="true">
+          <g class="fig-grid">
+            <rect x="20" y="20" width="240" height="160" rx="6"/>
+            <path d="M60 20V180M100 20V180M140 20V180M180 20V180M220 20V180M20 60H260M20 100H260M20 140H260"/>
+          </g>
+          <rect class="fig-src" x="26" y="106" width="28" height="28" rx="4"/>
+          <path class="fig-laser" d="M54 120H200V40"/>
+          <path class="fig-laser dashed" d="M200 120H260"/>
+          <line class="fig-mirror" x1="186" y1="134" x2="214" y2="106"/>
+          <g class="fig-flag"><line x1="200" y1="58" x2="200" y2="30"/><path d="M200 30l18 6-18 6z"/></g>
+          <text x="40" y="160">발사 장치</text>
+          <text x="172" y="160">거울</text>
+          <text x="214" y="56">깃발</text>
+        </svg>
+        <ol>
+          <li>레이저는 발사 장치에서 <b>일직선</b>으로 나가요.</li>
+          <li>아래 상자의 <b>거울을 끌어서</b> 게임판 빈칸에 놓아요.</li>
+          <li>거울을 클릭해 선택하고 <b>Q / E</b>로 45°씩 돌려요.</li>
+          <li>모든 <b>깃발</b>에 레이저가 닿으면 클리어!</li>
+        </ol>
+      </div>
+      <p class="howto-keys">오른쪽 드래그: 카메라 회전 · 휠: 확대·축소 · R: 초기화 · Delete: 선택한 거울 회수</p>
+      <div class="panel-buttons">
+        <button class="btn small" id="btn-howto-back">뒤로</button>
+        <button class="btn small primary" id="btn-howto-start">바로 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 설정 -->
+  <div class="modal" id="modal-settings">
+    <div class="panel">
+      <h3>설정</h3>
+      <div class="panel-list">
+        <button class="btn" data-action="close">계속하기</button>
+        <button class="btn play-only" data-action="restart">레벨 다시 시작</button>
+        <button class="btn play-only" data-action="camera">카메라 시점 초기화</button>
+        <button class="btn play-only" data-action="levels">레벨 선택</button>
+        <button class="btn not-title" data-action="home">홈으로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 클리어 -->
+  <div class="modal" id="modal-clear">
+    <div class="panel">
+      <div class="clear-text">CLEAR</div>
+      <p id="clear-msg">STAGE 1-1 완료</p>
+      <div class="panel-buttons">
+        <button class="btn primary" id="btn-clear-next">다음 레벨</button>
+        <button class="btn" id="btn-clear-home">홈으로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 확인 창 (새로 시작) -->
+  <div class="modal" id="modal-confirm">
+    <div class="panel">
+      <h3>새로 시작</h3>
+      <p>지금까지의 진행 상황이 모두 지워지고<br>1-1부터 다시 시작해요.</p>
+      <div class="panel-buttons">
+        <button class="btn small" id="btn-confirm-no">취소</button>
+        <button class="btn small primary" id="btn-confirm-yes">새로 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 드래그 중인 거울 아이콘 -->
+  <div id="drag-ghost"></div>
+
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
-

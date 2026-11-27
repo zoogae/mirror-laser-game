@@ -1,4 +1,4 @@
-import { mult, normalMatrix } from './math.js';
+import {normalMatrix } from './math.js';
 
 // 1) WebGL 컨텍스트 얻기
 export function initGL(canvas) {
@@ -57,7 +57,6 @@ export function resizeCanvas(gl) {
   gl.viewport(0, 0, canvas.width, canvas.height);
 }
 
-// ---------------- 메시 그리기 ----------------
 // 정점 데이터(위치·법선)를 GPU 버퍼에 올림
 export function createMesh(gl, data) {
   const position = gl.createBuffer();
@@ -86,7 +85,7 @@ export function getLocations(gl, program) {
   };
 }
 
-// 부품 목록을 같은 메시(정육면체)로 차례로 그림
+// 부품 목록, 정육면체 붙이기
 export function drawParts(gl, loc, mesh, parts) {
   gl.bindBuffer(gl.ARRAY_BUFFER, mesh.position);
   gl.vertexAttribPointer(loc.vPosition, 3, gl.FLOAT, false, 0, 0);
@@ -103,4 +102,61 @@ export function drawParts(gl, loc, mesh, parts) {
     gl.uniform1f(loc.emissive, p.emissive);
     gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
   }
+}
+
+// 화면에 보이지 않는 별도 버퍼(Framebuffer)에 "객체 ID 색"으로 그린 뒤 픽셀을 읽어 객체를 찾음
+export function createPickBuffer(gl) {
+  const fb = gl.createFramebuffer();
+  const tex = gl.createTexture();
+  const depth = gl.createRenderbuffer();
+  return { fb, tex, depth, width: 0, height: 0 };
+}
+
+// 캔버스 크기가 바뀌면 피킹 버퍼 크기도 맞춤
+function resizePickBuffer(gl, pick) {
+  const w = gl.canvas.width, h = gl.canvas.height;
+  if (pick.width === w && pick.height === h) return;
+  pick.width = w;
+  pick.height = h;
+
+  gl.bindTexture(gl.TEXTURE_2D, pick.tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  gl.bindRenderbuffer(gl.RENDERBUFFER, pick.depth);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, pick.fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, pick.tex, 0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, pick.depth);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+
+// 부품들을 ID 색으로 그리고 (x, y) 픽셀의 ID를 반환 (0이면 아무것도 없음)
+// - pickId가 있는 부품: 빨강 채널에 ID를 담은 색 (ID / 255)
+// - 나머지 부품: 검정 (ID 0). 거울을 가리는 물체도 그려야 가려진 거울이 잘못 선택되지 않음
+export function pickAt(gl, loc, mesh, parts, pick, x, y) {
+  resizePickBuffer(gl, pick);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, pick.fb);
+  gl.viewport(0, 0, pick.width, pick.height);
+  gl.clearColor(0, 0, 0, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  const idParts = parts.map(p => ({
+    model: p.model,
+    color: p.pickId ? [p.pickId / 255, 0, 0, 1] : [0, 0, 0, 1],
+    emissive: 1.0,          // 조명 영향 없이 색 그대로 출력
+  }));
+  drawParts(gl, loc, mesh, idParts);
+
+  const pixel = new Uint8Array(4);
+  gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+
+  //console.log(`Picking (${x}, ${y}) → 픽셀 RGBA`, Array.from(pixel), '→ ID', pixel[0]);
+  return pixel[0];
 }

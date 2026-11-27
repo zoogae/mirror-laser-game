@@ -1,30 +1,231 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
+:root {
+  --accent: #1ab3a6;        /* 스테이지 테마 색 (main.js에서 바꿈) */
+  --bg: #e0e7ef;            /* 공통 배경 */
+  --ink: #1f2a37;           /* 기본 글자색 */
+  --sub: #5b6b7d;           /* 보조 글자색 */
+  --line: #c4ccd6;          /* 테두리 */
+  --laser: #ee1f2b;         /* 레이저 빨강 */
+  --panel: #f6eed3;         /* 창 배경 (크림색) */
+}
+
 html, body {
   width: 100%;
   height: 100%;
-  overflow: hidden;            /* 스크롤바 제거 */
-  background: #05071a;
-  font-family: "Malgun Gothic", sans-serif;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  user-select: none;
 }
 
-#gl-canvas {
-  display: block;
-  width: 100vw;                /* 화면 전체를 캔버스로 사용 */
-  height: 100vh;
-}
+button { font-family: inherit; cursor: pointer; }
 
+/* ---------------- 화면 전환 ----------------
+   body의 data-screen 값에 맞는 화면만 보임 */
+.screen { display: none; position: absolute; inset: 0; }
+body[data-screen="title"]  #screen-title,
+body[data-screen="stages"] #screen-stages,
+body[data-screen="levels"] #screen-levels { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+body[data-screen="play"]   #screen-play   { display: block; pointer-events: none; }
+
+#gl-canvas { display: block; width: 100vw; height: 100vh; }
+body:not([data-screen="play"]) #gl-canvas { visibility: hidden; }   /* 크기는 유지, 보이지만 않게 */
+
+/* ---------------- 공통 버튼 ---------------- */
+.btn {
+  min-width: 220px;
+  padding: 14px 28px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  transition: transform 0.1s, background 0.15s;
+}
+.btn:hover   { background: #f1f4f8; transform: translateY(-1px); }
+.btn.primary { background: var(--ink); color: #fff; }
+.btn.primary:hover { background: #33404f; }
+.btn.small   { min-width: 120px; padding: 10px 18px; font-size: 16px; }
+
+.icon-btn {
+  position: fixed;
+  width: 56px; height: 56px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  z-index: 20;
+}
+.icon-btn:hover { background: #f1f4f8; }
+.gear { top: 16px; left: 16px; }
+.back { bottom: 16px; left: 16px; }
+
+/* ---------------- 첫 화면 ---------------- */
+.laser-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.laser-bg line {
+  stroke: var(--laser);
+  stroke-width: 4;
+  filter: drop-shadow(0 0 4px rgba(238, 31, 43, 0.6));
+  stroke-dasharray: 1400;
+  animation: laser-draw 1.6s ease-out both, laser-pulse 2.4s ease-in-out 1.6s infinite;
+}
+.laser-bg line:nth-child(2) { animation-delay: 0.2s, 1.8s; }
+.laser-bg line:nth-child(3) { animation-delay: 0.4s, 2.0s; }
+.laser-bg line:nth-child(4) { animation-delay: 0.6s, 2.2s; }
+@keyframes laser-draw  { from { stroke-dashoffset: 1400; } to { stroke-dashoffset: 0; } }
+@keyframes laser-pulse { 50% { opacity: 0.55; } }
+
+.logo, .logo-sub, .menu { position: relative; }   /* 레이저 선 위에 보이도록 */
+.logo { font-size: 56px; font-weight: 800; letter-spacing: 1px; text-shadow: 0 0 12px var(--bg), 0 0 4px var(--bg); }
+.logo-sub { margin-top: 8px; font-size: 18px; color: var(--sub); text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg); }
+.menu { margin-top: 48px; display: flex; flex-direction: column; gap: 16px; }
+
+/* ---------------- 스테이지·레벨 선택 ---------------- */
+.screen-title { font-size: 34px; font-weight: 800; margin-bottom: 36px; }
+.card-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; max-width: 1000px; }
+
+.card {
+  position: relative;
+  width: 260px; height: 180px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: #fff;
+  border: 3px solid var(--line);
+  border-top: 10px solid var(--card-accent, var(--line));
+  border-radius: 12px;
+  color: var(--ink);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.card:not(:disabled):hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(30, 45, 70, 0.15); }
+.card-num  { font-size: 30px; font-weight: 800; }
+.card-name { font-size: 18px; color: var(--sub); }
+.card-sub  { font-size: 14px; color: var(--sub); }
+.card.done .card-sub { color: #16a34a; font-weight: 700; }
+
+/* 잠긴 카드: 흐리게 + 자물쇠 */
+.card:disabled { cursor: not-allowed; background: #f3f5f8; }
+.card:disabled > span { opacity: 0.35; }
+.card .lock { position: absolute; width: 64px; height: 64px; }
+.levels .card { width: 220px; height: 160px; }
+
+/* ---------------- 플레이 화면 ---------------- */
 #hud {
   position: absolute;
-  top: 20px;
-  left: 20px;
-  padding: 14px 20px;
+  top: 18px; left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 22px;
+  text-align: center;
+  background: #fff;
+  border-top: 5px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(30, 45, 70, 0.15);
+}
+#level-info { font-size: 18px; font-weight: 800; }
+#flag-info  { font-size: 14px; color: var(--sub); margin-top: 2px; }
+#flag-info.all { color: #16a34a; font-weight: 700; }
+
+#tray {
+  position: absolute;
+  left: 50%; bottom: 18px;
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: 18px;
+  padding: 12px 18px;
+  background: #fff;
+  border: 3px solid var(--line);
   border-radius: 12px;
-  background: rgba(10, 12, 35, 0.6);
-  border: 1px solid rgba(160, 170, 255, 0.25);
-  color: #fff;
-  pointer-events: none;        /* HUD가 마우스 클릭을 가로채지 않도록 */
+  box-shadow: 0 2px 10px rgba(30, 45, 70, 0.12);
+  pointer-events: auto;
+}
+#tray-slots { display: flex; gap: 12px; }
+.slot {
+  width: 64px; height: 48px;
+  border: 3px solid #8fd3ea;
+  border-radius: 6px;
+  background: #eaf7fc;
+  display: flex; align-items: center; justify-content: center;
+}
+.slot.has { cursor: grab; }
+.slot.has::after {            /* 거울 아이콘: 비스듬한 막대 */
+  content: "";
+  width: 34px; height: 7px;
+  background: linear-gradient(#e8f6ff, #9fd4f0);
+  border: 1px solid #4a7d99;
+  transform: rotate(-45deg);
+}
+.slot.empty { border-style: dashed; background: transparent; }
+.tray-hint { font-size: 13px; color: var(--sub); max-width: 220px; line-height: 1.4; }
+.tray-reset {
+  padding: 10px 18px;
+  font-size: 16px; font-weight: 700;
+  color: var(--laser);
+  background: #fff;
+  border: 3px solid var(--laser);
+  border-radius: 6px;
+}
+.tray-reset:hover { background: #fff0f0; }
+
+#drag-ghost {
+  position: fixed;
+  width: 44px; height: 9px;
+  margin: -4px 0 0 -22px;
+  background: linear-gradient(#e8f6ff, #9fd4f0);
+  border: 1px solid #4a7d99;
+  transform: rotate(-45deg);
+  pointer-events: none;
+  display: none;
+  z-index: 50;
 }
 
-#title      { font-size: 22px; font-weight: 800; letter-spacing: 1px; }
-#level-info { font-size: 14px; color: #b9c0ff; margin-top: 4px; }
+/* ---------------- 창(모달) ---------------- */
+.modal {
+  position: fixed; inset: 0;
+  display: none; align-items: center; justify-content: center;
+  background: rgba(20, 28, 40, 0.25);
+  z-index: 40;
+}
+.modal.open { display: flex; animation: fade-in 0.2s; }
+@keyframes fade-in { from { opacity: 0; } }
+
+.panel {
+  min-width: 380px;
+  padding: 28px 32px;
+  text-align: center;
+  background: var(--panel);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  animation: pop-in 0.25s ease-out;
+}
+.panel.wide { width: min(760px, 92vw); }
+@keyframes pop-in { from { transform: scale(0.9); opacity: 0; } }
+.panel h3 { font-size: 26px; margin-bottom: 16px; }
+.panel p  { font-size: 16px; line-height: 1.6; color: #3d4752; }
+.panel-buttons { margin-top: 24px; display: flex; justify-content: center; gap: 14px; }
+.panel-buttons .btn { min-width: 150px; }
+.panel-list { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+
+/* 설정 창: 화면에 따라 버튼 숨기기 */
+body:not([data-screen="play"]) .play-only { display: none; }
+body[data-screen="title"] .not-title { display: none; }
+
+/* 게임 방법 */
+.howto { display: flex; gap: 24px; align-items: center; text-align: left; }
+.howto-fig { width: 300px; flex-shrink: 0; background: #fff; border-radius: 10px; border: 2px solid var(--line); }
+.howto ol { padding-left: 22px; font-size: 17px; line-height: 2; }
+.howto-keys { margin-top: 14px; font-size: 14px !important; color: var(--sub) !important; }
+.fig-grid rect { fill: #f7f9fb; stroke: #c4ccd6; stroke-width: 2; }
+.fig-grid path { stroke: #dde3ea; stroke-width: 1.5; fill: none; }
+.fig-src { fill: #fff; stroke: #333; stroke-width: 3; }
+.fig-laser { stroke: var(--laser); stroke-width: 4; fill: none; stroke-linecap: round; }
+.fig-laser.dashed { stroke-dasharray: 6 6; opacity: 0.35; }
+.fig-mirror { stroke: #4a7d99; stroke-width: 7; stroke-linecap: round; }
+.fig-flag line { stroke: #333; stroke-width: 3; }
+.fig-flag path { fill: #16c060; }
+.howto-fig text { font-size: 12px; fill: #5b6b7d; }
+
+/* 클리어 */
+.clear-text { font-size: 64px; font-weight: 900; color: var(--laser); letter-spacing: 4px; }
+#clear-msg { margin-top: 4px; font-size: 18px; }
