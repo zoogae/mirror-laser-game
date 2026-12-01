@@ -1,11 +1,11 @@
- Mirror-Laser Game
+## Mirror-Laser Game
  
 WebGL 기반 3D 레이저 반사 퍼즐 게임 · 컴퓨터 그래픽스와 메타버스 개인 프로젝트
  
 거울을 게임판에 놓고 돌려서 레이저를 모든 깃발에 보내면 클리어합니다.
 외부 엔진 없이 **WebGL + JavaScript + GLSL**로 구현했습니다.
  
-**플레이**: https://<GitHub zoogae>.github.io/mirror-laser/
+**플레이 링크**: [text](https://zoogae.github.io/mirror-laser-game/)
  
 ## 조작
  

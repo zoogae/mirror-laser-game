@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-screen="title">
-
+  <!-- WebGL 게임판 (플레이 화면에서만 보임) -->
   <canvas id="gl-canvas"></canvas>
 
   <!-- ================= 첫 화면 ================= -->
@@ -46,12 +46,13 @@
   <section id="screen-play" class="screen">
     <div id="hud">
       <div id="level-info">STAGE 1-1 · 실험실</div>
-      <div id="flag-info">깃발 0 / 1</div>
+      <div id="flag-info">깃발 0 / 1 · 거울 0 / 1</div>
+      <div id="hud-hint"></div>
     </div>
     <!-- 아래 상자: 거울 보관함 + 초기화 -->
     <div id="tray">
       <div id="tray-slots"></div>
-      <div class="tray-hint">거울을 끌어서 게임판에 놓기 · 클릭 후 Q/E 회전 · 밖으로 끌면 회수</div>
+      <div class="tray-hint">거울을 모두 끌어다 놓기 · 클릭 후 Q/E 회전 · 모든 거울에 레이저가 닿아야 클리어</div>
       <button class="tray-reset" id="btn-reset">초기화</button>
     </div>
   </section>
@@ -88,9 +89,10 @@
           <li>레이저는 발사 장치에서 <b>일직선</b>으로 나가요.</li>
           <li>아래 상자의 <b>거울을 끌어서</b> 게임판 빈칸에 놓아요.</li>
           <li>거울을 클릭해 선택하고 <b>Q / E</b>로 45°씩 돌려요.</li>
-          <li>모든 <b>깃발</b>에 레이저가 닿으면 클리어!</li>
+          <li>모든 <b>깃발</b>에 레이저가 닿고, <b>모든 거울</b>을 레이저가 거치면 클리어!</li>
         </ol>
       </div>
+      <p class="howto-rule">레이저가 닿은 거울은 밝게 빛나요. X 표시·웅덩이·환풍구 같은 <b>설치 금지 칸</b>에는 거울을 놓을 수 없어요.</p>
       <p class="howto-keys">오른쪽 드래그: 카메라 회전 · 휠: 확대·축소 · R: 초기화 · Delete: 선택한 거울 회수</p>
       <div class="panel-buttons">
         <button class="btn small" id="btn-howto-back">뒤로</button>
@@ -106,6 +108,7 @@
       <div class="panel-list">
         <button class="btn" data-action="close">계속하기</button>
         <button class="btn play-only" data-action="restart">레벨 다시 시작</button>
+        <button class="btn play-only" data-action="camera">카메라 시점 초기화</button>
         <button class="btn play-only" data-action="levels">레벨 선택</button>
         <button class="btn not-title" data-action="home">홈으로</button>
       </div>

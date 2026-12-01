@@ -127,6 +127,8 @@ body:not([data-screen="play"]) #gl-canvas { visibility: hidden; }   /* 크기는
 #level-info { font-size: 18px; font-weight: 800; }
 #flag-info  { font-size: 14px; color: var(--sub); margin-top: 2px; }
 #flag-info.all { color: #16a34a; font-weight: 700; }
+#hud-hint { font-size: 13px; font-weight: 700; color: #e46a0c; }
+#hud-hint:empty { display: none; }
 
 #tray {
   position: absolute;
@@ -157,8 +159,10 @@ body:not([data-screen="play"]) #gl-canvas { visibility: hidden; }   /* 크기는
   transform: rotate(-45deg);
 }
 .slot.empty { border-style: dashed; background: transparent; }
-.tray-hint { font-size: 13px; color: var(--sub); max-width: 220px; line-height: 1.4; }
+.tray-hint { font-size: 13px; color: var(--sub); max-width: 280px; line-height: 1.4; }
 .tray-reset {
+  flex-shrink: 0;
+  white-space: nowrap;          /* 글자가 세로로 줄바꿈되지 않게 */
   padding: 10px 18px;
   font-size: 16px; font-weight: 700;
   color: var(--laser);
@@ -215,6 +219,7 @@ body[data-screen="title"] .not-title { display: none; }
 .howto { display: flex; gap: 24px; align-items: center; text-align: left; }
 .howto-fig { width: 300px; flex-shrink: 0; background: #fff; border-radius: 10px; border: 2px solid var(--line); }
 .howto ol { padding-left: 22px; font-size: 17px; line-height: 2; }
+.howto-rule { margin-top: 14px; font-size: 15px !important; }
 .howto-keys { margin-top: 14px; font-size: 14px !important; color: var(--sub) !important; }
 .fig-grid rect { fill: #f7f9fb; stroke: #c4ccd6; stroke-width: 2; }
 .fig-grid path { stroke: #dde3ea; stroke-width: 1.5; fill: none; }

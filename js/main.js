@@ -28,6 +28,12 @@ const game = {
 const DEFAULT_CAMERA = { azimuth: -30, elevation: 48, distance: 14 };
 const camera = { ...DEFAULT_CAMERA };
 
+// 게임판 크기에 맞춘 카메라 (7×7 기준 거리 14 → 9×9는 18)
+function resetCamera() {
+  const n = game.level ? Math.max(...game.level.size) : 7;
+  Object.assign(camera, DEFAULT_CAMERA, { distance: 2 * n });
+}
+
 async function main() {
   // ---------------- WebGL 준비 ----------------
   const canvas = document.getElementById('gl-canvas');
@@ -57,6 +63,7 @@ async function main() {
     game.hover = null;
     game.lifted = null;
     game.cleared = false;
+    resetCamera();
     document.documentElement.style.setProperty('--accent', game.theme.accent);
     updateTray();
     ui.closeAllModals();
@@ -67,7 +74,7 @@ async function main() {
     ui.renderTray(game.inventory, game.totalMirrors, e => input.beginTrayDrag(e));
   }
 
-  // 칸이 비어 있는지 (벽·발사 장치·깃발·거울이 없어야 설치 가능)
+  // 칸이 비어 있는지 (벽·발사 장치·깃발·거울·설치 금지 칸이 아니어야 설치 가능)
   function isFreeCell([c, r]) {
     const L = game.level;
     const same = p => p[0] === c && p[1] === r;
@@ -75,7 +82,8 @@ async function main() {
     return !L.walls.some(same) &&
            !L.sources.some(s => same(s.pos)) &&
            !L.targets.some(t => same(t.pos)) &&
-           !L.mirrors.some(m => same(m.pos));
+           !L.mirrors.some(m => same(m.pos)) &&
+           !(L.blocked || []).some(same);
   }
 
   // ======================= 입력에 쓰이는 동작 =======================
@@ -196,7 +204,6 @@ async function main() {
   ui.on('btn-confirm-no', () => ui.closeModal('modal-confirm'));
   ui.on('btn-confirm-yes', () => {            // 새로 시작: 진행 초기화 후 1-1부터
     progress.resetProgress();
-    Object.assign(camera, DEFAULT_CAMERA);
     startLevel(0);
   });
   ui.on('btn-stages-back', goTitle);
@@ -209,7 +216,7 @@ async function main() {
       const a = btn.dataset.action;
       ui.closeModal('modal-settings');
       if (a === 'restart') actions.reset();
-      if (a === 'camera')  Object.assign(camera, DEFAULT_CAMERA);
+      if (a === 'camera')  resetCamera();
       if (a === 'levels')  goLevels(game.level.stage);
       if (a === 'home')    goTitle();
     }));
@@ -255,7 +262,7 @@ async function main() {
       camera.distance * Math.sin(el),
       camera.distance * Math.cos(el) * Math.cos(az),
     ];
-    const target = [0, 0, 0.8];   // 게임판 중심보다 조금 앞을 바라봄 → 아래 보관함에 가리지 않게
+    const target = [0, 0, 0.11 * Math.max(...game.level.size)];   // 게임판 중심보다 조금 앞을 바라봄 → 아래 보관함에 가리지 않게
     const view = lookAt(eye.map((v, i) => v + target[i]), target, [0, 1, 0]);
     game.viewProj = mult(projection, view);
 
@@ -265,15 +272,23 @@ async function main() {
 
     const L = game.level;
     const laser = traceLaser(L);
-    game.lastParts = buildScene(L, game.theme, laser.hitTargets, game.selected, game.hover);
+    game.lastParts = buildScene(L, game.theme, laser.hitTargets, game.selected, game.hover, laser.hitMirrors);
 
     gl.clearColor(...BACKGROUND);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     drawParts(gl, loc, cubeMesh, game.lastParts);
     drawParts(gl, loc, cubeMesh, buildLaser(L, game.theme, laser.paths));
 
-    ui.setHud(`STAGE ${L.id} · ${game.theme.name}`, laser.hitTargets.size, L.targets.length);
-    if (!game.cleared && isCleared(L, laser.hitTargets)) onCleared();
+    // 클리어 조건: ① 모든 깃발에 레이저가 닿음 ② 보관함 거울을 모두 설치 ③ 설치한 거울 모두에 레이저가 닿음
+    const placed = L.mirrors.map((m, i) => (m.placed ? i : -1)).filter(i => i >= 0);
+    const litMirrors = placed.filter(i => laser.hitMirrors.has(i)).length;
+    const flagsDone = isCleared(L, laser.hitTargets);
+    const mirrorsDone = game.inventory === 0 && litMirrors === game.totalMirrors;
+
+    ui.setHud(`STAGE ${L.id} · ${game.theme.name}`,
+              laser.hitTargets.size, L.targets.length, litMirrors, game.totalMirrors,
+              flagsDone && !mirrorsDone ? '모든 거울에 레이저가 닿아야 해요' : '');
+    if (!game.cleared && flagsDone && mirrorsDone) onCleared();
   }
   requestAnimationFrame(render);
 }

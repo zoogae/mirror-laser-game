@@ -107,6 +107,20 @@ function buildFloor(parts, level, th) {
   }
 }
 
+// ---------------- 설치 금지 칸 ----------------
+// 레이저는 지나가지만 거울을 놓을 수 없는 칸. 테마마다 모양이 다름
+function buildBlocked(parts, x, z, th) {
+  parts.push(box(x, z, 0, 0.9, 0.02, 0.9, th.blockA));
+  if (th.block === 'x') {            // X 표시
+    parts.push(box(x, z, 0.02, 0.9, 0.01, 0.1, th.blockB, 45));
+    parts.push(box(x, z, 0.02, 0.9, 0.01, 0.1, th.blockB, 135));
+  } else if (th.block === 'pool') {  // 웅덩이: 안쪽이 밝은 면
+    parts.push(box(x, z, 0.02, 0.62, 0.01, 0.62, th.blockB, 0, 0.2));
+  } else if (th.block === 'grate') { // 환풍구: 빛나는 살 3개
+    for (const o of [-0.25, 0, 0.25]) parts.push(box(x + o, z, 0.02, 0.08, 0.01, 0.7, th.blockB, 0, 0.8));
+  }
+}
+
 // ---------------- 벽 ----------------
 // 테마의 wall 값에 따라 다른 모양의 장애물을 만듦 (충돌 판정은 모두 같은 칸 크기)
 function buildWall(parts, x, z, th) {
@@ -132,7 +146,7 @@ function buildWall(parts, x, z, th) {
     case 'panel':     // 우주 패널: 금속 몸통 + 빛나는 띠 + 상판
       parts.push(box(x, z, 0, 0.86, 0.8, 0.86, th.wallA));
       parts.push(box(x, z, 0.45, 0.88, 0.06, 0.88, th.wallB, 0, 1.0));
-      parts.push(box(x, z, 0.8, 0.9, 0.06, 0.9, th.dark));
+      parts.push(box(x, z, 0.8, 0.9, 0.06, 0.9, th.wallC || th.dark)); 
       break;
   }
 }
@@ -142,10 +156,16 @@ function buildWall(parts, x, z, th) {
 // hitTargets: 레이저가 도달한 목표 번호(Set)
 // selected: 선택된 거울 번호 (-1이면 선택 없음)
 // hover: 드래그 중 마우스가 가리키는 칸 { cell: [col, row], valid, angle } (없으면 null)
-export function buildScene(level, th, hitTargets = new Set(), selected = -1, hover = null) {
+// hitMirrors: 레이저가 닿은 거울 번호(Set). 닿은 거울은 밝게 빛남
+export function buildScene(level, th, hitTargets = new Set(), selected = -1, hover = null, hitMirrors = new Set()) {
   const parts = [];
 
   buildFloor(parts, level, th);
+
+  (level.blocked || []).forEach(([col, row]) => {
+    const [x, z] = gridToWorld(level, col, row);
+    buildBlocked(parts, x, z, th);
+  });
 
   // 드래그 미리보기: 놓을 수 있는 칸은 주황, 없는 칸은 빨강
   if (hover) {
@@ -176,8 +196,8 @@ export function buildScene(level, th, hitTargets = new Set(), selected = -1, hov
     const [x, z] = gridToWorld(level, t.pos[0], t.pos[1]);
     const on = hitTargets.has(i);
     if (on) parts.push(box(x, z, 0, 0.9, 0.02, 0.9, th.targetOn, 0, 1.0));   // 바닥 빛
-    parts.push(box(x, z, 0.02, 0.5, 0.1, 0.5, th.dark));                       // 받침
-    parts.push(box(x - 0.12, z, 0.12, 0.05, 1.0, 0.05, th.dark));               // 깃대
+    parts.push(box(x, z, 0.02, 0.5, 0.1, 0.5, th.flagBase || th.dark));        // 받침
+    parts.push(box(x - 0.12, z, 0.12, 0.05, 1.0, 0.05, th.pole || th.dark));    // 깃대
     parts.push(box(x + 0.08, z, 0.78, 0.36, 0.3, 0.03,                          // 깃발 천
                    on ? th.targetOn : th.flagOff, 0, on ? 1.0 : 0));
   });
@@ -191,7 +211,8 @@ export function buildScene(level, th, hitTargets = new Set(), selected = -1, hov
       parts.push(box(x, z, 0, 0.96, 0.02, 0.96, th.select, 0, 1.0));   // 선택 표시
     }
     parts.push(box(x, z, 0.02, 0.56, 0.1, 0.56, m.rotatable ? th.rotBase : th.fixBase, 0, 0, id));
-    parts.push(box(x, z, 0.12, 0.86, 0.66, 0.06, th.mirror, m.angle, 0.5, id));
+    const lit = hitMirrors.has(i);   // 레이저가 닿으면 거울면이 밝게 빛남
+    parts.push(box(x, z, 0.12, 0.86, 0.66, 0.06, th.mirror, m.angle, lit ? 1.0 : 0.25, id));
     parts.push(box(x, z, 0.78, 0.9, 0.05, 0.09, th.dark, m.angle, 0, id));
   });
 
@@ -208,8 +229,9 @@ export function buildLaser(level, th, paths) {
       const len = Math.hypot(x2 - x1, z2 - z1);
       if (len < 1e-6) continue;
       const angle = Math.atan2(z2 - z1, x2 - x1) * 180 / Math.PI;
-      parts.push(box((x1 + x2) / 2, (z1 + z2) / 2, LASER_Y - 0.035,
-                     len, 0.07, 0.07, th.laser, angle, 1.0));
+      const t = th.laserWidth || 0.07;   // 레이저 굵기 (테마별로 바꿀 수 있음)
+      parts.push(box((x1 + x2) / 2, (z1 + z2) / 2, LASER_Y - t / 2,
+                     len, t, t, th.laser, angle, 1.0));
     }
   }
   return parts;

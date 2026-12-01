@@ -6,6 +6,7 @@
 const MAX_BOUNCES = 30;   // 무한 반사 방지
 const EPS = 1e-6;         // 같은 지점에 다시 부딪히지 않도록 하는 아주 작은 값
 
+// ---------------- 2차원 벡터 ----------------
 const add2   = (a, b) => [a[0] + b[0], a[1] + b[1]];
 const sub2   = (a, b) => [a[0] - b[0], a[1] - b[1]];
 const scale2 = (a, s) => [a[0] * s, a[1] * s];
@@ -63,7 +64,7 @@ function buildColliders(level) {
   // 발사 장치: 다시 돌아오거나 다른 레이저가 닿으면 막음
   level.sources.forEach(src =>
     boxEdges(src.pos, 0.35).forEach(([A, B]) => list.push({ type: 'wall', A, B })));
-    
+
   // 목표 장치
   level.targets.forEach((t, index) =>
     boxEdges(t.pos, 0.3).forEach(([A, B]) => list.push({ type: 'target', index, A, B })));
@@ -85,7 +86,7 @@ function buildColliders(level) {
 
 // ---------------- 레이저 추적 ----------------
 // 발사 장치 하나에서 나온 레이저 한 줄을 추적
-function traceOne(colliders, source, hitTargets) {
+function traceOne(colliders, source, hitTargets, hitMirrors) {
   let d = dirFromAngle(source.dir);
   let P0 = add2(source.pos, scale2(d, 0.4));   // 발사 장치 바깥에서 출발
   const points = [P0];
@@ -103,7 +104,8 @@ function traceOne(colliders, source, hitTargets) {
     points.push(hit);
 
     if (best.type === 'mirror') {
-      // 3) 거울이면 반사 후 계속 진행
+      // 3) 거울이면 반사 후 계속 진행 (닿은 거울 기록)
+      hitMirrors.add(best.index);
       d = reflect(d, best.n);
       P0 = hit;
       continue;
@@ -115,15 +117,17 @@ function traceOne(colliders, source, hitTargets) {
 }
 
 // 레벨의 모든 발사 장치에서 레이저 추적
-// 반환: paths(레이저마다 꺾이는 지점 목록), hitTargets(도달한 목표 번호 Set)
+// 반환: paths(레이저마다 꺾이는 지점 목록), hitTargets(도달한 목표 번호 Set),
+//       hitMirrors(레이저가 닿은 거울 번호 Set)
 export function traceLaser(level) {
   const colliders = buildColliders(level);
   const hitTargets = new Set();
-  const paths = level.sources.map(src => traceOne(colliders, src, hitTargets));
-  return { paths, hitTargets };
+  const hitMirrors = new Set();
+  const paths = level.sources.map(src => traceOne(colliders, src, hitTargets, hitMirrors));
+  return { paths, hitTargets, hitMirrors };
 }
 
-// 모든 목표에 레이저가 닿았는지 (클리어 판정)
+// 모든 깃발에 레이저가 닿았는지
 export function isCleared(level, hitTargets) {
   return hitTargets.size === level.targets.length;
 }

@@ -69,12 +69,13 @@ export function renderLevels(title, accent, levels, onPick) {
   });
 }
 
-// 플레이 화면 위쪽 정보
-export function setHud(levelText, hit, total) {
+// 플레이 화면 위쪽 정보: 깃발 수, 레이저가 닿은 거울 수, 안내 문구
+export function setHud(levelText, hit, total, lit, mirrors, hint) {
   $('level-info').textContent = levelText;
   const flag = $('flag-info');
-  flag.textContent = `깃발 ${hit} / ${total}`;
-  flag.classList.toggle('all', hit === total);
+  flag.textContent = `깃발 ${hit} / ${total} · 거울 ${lit} / ${mirrors}`;
+  flag.classList.toggle('all', hit === total && lit === mirrors);
+  $('hud-hint').textContent = hint;
 }
 
 // 아래 보관함: 남은 거울은 채운 칸, 설치한 거울은 빈 칸
