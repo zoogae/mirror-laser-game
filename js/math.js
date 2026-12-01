@@ -16,7 +16,7 @@ export function normalize(a) {
   return len > 0 ? scale(a, 1 / len) : [0, 0, 0];
 }
 
-// ---------------- 4x4 행렬 ----------------
+// 4x4 행렬 
 export function identity() {
   return new Float32Array([
     1, 0, 0, 0,
@@ -26,7 +26,7 @@ export function identity() {
   ]);
 }
 
-// 행렬 곱 a * b  (b를 먼저 적용하고 그다음 a를 적용)
+// 행렬 곱 a * b  
 export function multiply(a, b) {
   const out = new Float32Array(16);
   for (let col = 0; col < 4; col++) {
@@ -98,7 +98,7 @@ export function perspective(fovy, aspect, near, far) {
   return m;
 }
 
-// 카메라(View) 행렬: eye 위치에서 at 지점을 바라봄, up은 카메라의 위쪽 방향
+// 카메라(View) 행렬
 export function lookAt(eye, at, up) {
   const n = normalize(sub(eye, at));        // 카메라 뒤쪽 방향
   const u = normalize(cross(up, n));        // 카메라 오른쪽 방향
@@ -111,7 +111,7 @@ export function lookAt(eye, at, up) {
   ]);
 }
 
-// 법선 변환 행렬: 모델 행렬 왼쪽 위 3x3의 역행렬의 전치 (조명 계산용)
+// 법선 변환 행렬: 모델 행렬 왼쪽 위 3x3의 역행렬의 전치 
 // 크기 변환(scale)을 해도 법선 벡터가 면에 수직인 상태를 유지하도록 해 줌
 export function normalMatrix(m) {
   const a00 = m[0], a10 = m[1], a20 = m[2];

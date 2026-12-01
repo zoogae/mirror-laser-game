@@ -202,13 +202,14 @@ body:not([data-screen="play"]) #gl-canvas { visibility: hidden; }
   border-radius: 14px;
   animation: pop-in 0.25s ease-out;
 }
-.panel.wide { width: min(760px, 92vw); }
+.panel.wide { width: min(880px, 94vw); }
 @keyframes pop-in { from { transform: scale(0.9); opacity: 0; } }
 .panel h3 { font-size: 26px; margin-bottom: 16px; }
 .panel p  { font-size: 16px; line-height: 1.6; color: #3d4752; }
 .panel-buttons { margin-top: 24px; display: flex; justify-content: center; gap: 14px; }
 .panel-buttons .btn { min-width: 150px; }
 .panel-list { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.panel-list .btn { width: 260px; }
 
 /* 설정 창: 화면에 따라 버튼 숨기기 */
 body:not([data-screen="play"]) .play-only { display: none; }
@@ -217,8 +218,8 @@ body[data-screen="title"] .not-title { display: none; }
 /* 게임 방법 */
 .howto { display: flex; gap: 24px; align-items: center; text-align: left; }
 .howto-fig { width: 300px; flex-shrink: 0; background: #fff; border-radius: 10px; border: 2px solid var(--line); }
-.howto ol { padding-left: 22px; font-size: 17px; line-height: 2; }
-.howto-rule { margin-top: 14px; font-size: 15px !important; }
+.howto ol { padding-left: 22px; font-size: 17px; line-height: 2; white-space: nowrap; } 
+.howto-rule { margin-top: 16px; font-size: 15px !important; line-height: 1.7 !important; }
 .howto-keys { margin-top: 14px; font-size: 14px !important; color: var(--sub) !important; }
 .fig-grid rect { fill: #f7f9fb; stroke: #c4ccd6; stroke-width: 2; }
 .fig-grid path { stroke: #dde3ea; stroke-width: 1.5; fill: none; }

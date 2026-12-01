@@ -214,7 +214,6 @@ async function main() {
       const a = btn.dataset.action;
       ui.closeModal('modal-settings');
       if (a === 'restart') actions.reset();
-      if (a === 'camera')  resetCamera();
       if (a === 'levels')  goLevels(game.level.stage);
       if (a === 'home')    goTitle();
     }));
