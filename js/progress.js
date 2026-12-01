@@ -1,6 +1,7 @@
 // 진행 상황 (클리어한 레벨) 저장·불러오기
 // - 브라우저의 localStorage에 저장해서 창을 닫았다 열어도 유지됨
 // - 레벨 잠금 규칙: 첫 레벨은 항상 열림, 그 외에는 바로 앞 레벨을 클리어해야 열림
+
 import { LEVELS } from './levels.js';
 
 const KEY = 'mirrorLaser.progress.v1';

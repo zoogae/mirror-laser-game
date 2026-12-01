@@ -1,13 +1,6 @@
-// 벡터·행렬 연산 유틸리티
-// - 행렬은 길이 16의 Float32Array, WebGL 규칙에 맞춰 "열 우선(column-major)"으로 저장
-//   m[0] m[4] m[8]  m[12]
-//   m[1] m[5] m[9]  m[13]
-//   m[2] m[6] m[10] m[14]
-//   m[3] m[7] m[11] m[15]
-
 export const radians = deg => deg * Math.PI / 180;
 
-// ---------------- 3차원 벡터 ----------------
+// 3차원 벡터
 export const add   = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 export const sub   = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export const scale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];

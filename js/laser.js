@@ -40,7 +40,6 @@ export function raySegment(P0, d, A, B) {
   return null;
 }
 
-// ---------------- 충돌 대상 만들기 ----------------
 // 정사각형 상자(중심 c, 반 크기 h)의 네 변을 선분으로
 function boxEdges(c, h) {
   const [x, y] = c;
@@ -48,7 +47,7 @@ function boxEdges(c, h) {
   return [[p[0], p[1]], [p[1], p[2]], [p[2], p[3]], [p[3], p[0]]];
 }
 
-// 레벨의 모든 객체를 { 종류, 선분 A, B, ... } 목록으로 변환
+// 레벨의 모든 객체 { 종류, 선분 A, B, ... } 목록으로 변환
 function buildColliders(level) {
   const list = [];
   const [w, h] = level.size;
@@ -69,7 +68,7 @@ function buildColliders(level) {
   level.targets.forEach((t, index) =>
     boxEdges(t.pos, 0.3).forEach(([A, B]) => list.push({ type: 'target', index, A, B })));
 
-  // 거울: 칸 중심을 지나는 길이 0.9 선분, 법선 n은 거울 방향에 수직
+  // 거울
   level.mirrors.forEach((m, index) => {
     const dir = dirFromAngle(m.angle);
     const half = scale2(dir, 0.45);
@@ -84,41 +83,35 @@ function buildColliders(level) {
   return list;
 }
 
-// ---------------- 레이저 추적 ----------------
-// 발사 장치 하나에서 나온 레이저 한 줄을 추적
+// 레이저 
 function traceOne(colliders, source, hitTargets, hitMirrors) {
   let d = dirFromAngle(source.dir);
-  let P0 = add2(source.pos, scale2(d, 0.4));   // 발사 장치 바깥에서 출발
+  let P0 = add2(source.pos, scale2(d, 0.4));   
   const points = [P0];
 
   for (let bounce = 0; bounce <= MAX_BOUNCES; bounce++) {
-    // 1) 모든 객체와 교차점을 구하고 2) 가장 가까운 것(t 최소)을 고름
     let best = null, bestT = Infinity;
     for (const c of colliders) {
       const t = raySegment(P0, d, c.A, c.B);
       if (t !== null && t < bestT) { bestT = t; best = c; }
     }
-    if (!best) break;   // 이론상 경계가 있으므로 일어나지 않음
+    if (!best) break;  
 
     const hit = add2(P0, scale2(d, bestT));
     points.push(hit);
 
     if (best.type === 'mirror') {
-      // 3) 거울이면 반사 후 계속 진행 (닿은 거울 기록)
       hitMirrors.add(best.index);
       d = reflect(d, best.n);
       P0 = hit;
       continue;
     }
-    if (best.type === 'target') hitTargets.add(best.index);   // 4) 목표면 성공 갱신
-    break;                                                    // 5) 벽·경계·목표면 종료
+    if (best.type === 'target') hitTargets.add(best.index);  
+    break;                                                    
   }
   return points;
 }
 
-// 레벨의 모든 발사 장치에서 레이저 추적
-// 반환: paths(레이저마다 꺾이는 지점 목록), hitTargets(도달한 목표 번호 Set),
-//       hitMirrors(레이저가 닿은 거울 번호 Set)
 export function traceLaser(level) {
   const colliders = buildColliders(level);
   const hitTargets = new Set();
@@ -132,7 +125,7 @@ export function isCleared(level, hitTargets) {
   return hitTargets.size === level.targets.length;
 }
 
-// ---------------- 반사 공식 검증 (성공 기준: 반사 정확성) ----------------
+// 반사 공식 검증
 // 4가지 입사 방향 × 거울 각도 4가지 결과를 콘솔 표로 출력
 export function runReflectTests() {
   const names = { '1,0': '→ (+col)', '0,1': '↓ (+row)', '-1,0': '← (−col)', '0,-1': '↑ (−row)' };

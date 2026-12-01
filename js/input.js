@@ -3,22 +3,17 @@
 // - 설치한 거울: 클릭 → 선택, 끌기 → 다른 칸으로 이동, 게임판 밖으로 끌기 → 보관함으로 회수
 // - Q / E: 선택한 거울 회전, R: 초기화, Delete: 선택한 거울 회수
 // - 오른쪽 드래그: 카메라 회전, 마우스 휠: 확대·축소
-//
-// game 객체가 실제 동작을 제공 (main.js):
-//   isActive(), pickMirror(x, y), isPlaced(i), select(i), screenToCell(clientX, clientY),
-//   liftMirror(i) → angle, dropMirror(cell, angle) → 성공 여부, returnToTray(),
-//   setHover(cell, angle), rotate(delta), reset(), removeSelected()
 
 const ghost = () => document.getElementById('drag-ghost');
-const DRAG_START = 5;   // 이만큼(px) 움직여야 클릭이 아니라 드래그로 판단
+const DRAG_START = 5;   
 
 export function setupInput(canvas, camera, game) {
   let orbit = null;   // 카메라 회전 중인 마우스 위치
-  let drag = null;    // 거울 드래그 상태 { from: 'tray' | 'board', index, angle, x, y, moved }
+  let drag = null;    // 거울 드래그 상태 
 
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-  // ---------------- 게임판 위에서 누르기 ----------------
+  // 게임판 위에서 누르기
   canvas.addEventListener('mousedown', e => {
     if (!game.isActive()) return;
 
@@ -28,7 +23,7 @@ export function setupInput(canvas, camera, game) {
     }
     if (e.button !== 0) return;
 
-    // Color Picking으로 클릭한 거울 찾기 (캔버스 픽셀 좌표, y는 아래에서 위로)
+    // Color Picking으로 클릭한 거울 찾기 
     const rect = canvas.getBoundingClientRect();
     const px = Math.floor((e.clientX - rect.left) * canvas.width / rect.width);
     const py = Math.floor((rect.bottom - e.clientY) * canvas.height / rect.height);
@@ -41,7 +36,7 @@ export function setupInput(canvas, camera, game) {
     }
   });
 
-  // ---------------- 보관함에서 누르기 (ui.js의 칸에 연결) ----------------
+  // 보관함에서 누르기 
   function beginTrayDrag(e) {
     if (!game.isActive() || e.button !== 0) return;
     e.preventDefault();
@@ -50,7 +45,7 @@ export function setupInput(canvas, camera, game) {
     moveGhost(e);
   }
 
-  // ---------------- 움직이기 ----------------
+  // 움직이기 
   window.addEventListener('mousemove', e => {
     if (orbit) {
       camera.azimuth -= (e.clientX - orbit.x) * 0.4;
@@ -63,13 +58,13 @@ export function setupInput(canvas, camera, game) {
     if (!drag.moved) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_START) return;
       drag.moved = true;
-      drag.angle = game.liftMirror(drag.index);   // 게임판에서 들어 올림 (각도는 유지)
+      drag.angle = game.liftMirror(drag.index);   
     }
     moveGhost(e);
     game.setHover(game.screenToCell(e.clientX, e.clientY), drag.angle);
   });
 
-  // ---------------- 놓기 ----------------
+  // 놓기 
   window.addEventListener('mouseup', e => {
     if (e.button === 2) orbit = null;
     if (e.button !== 0 || !drag) return;
@@ -102,7 +97,7 @@ export function setupInput(canvas, camera, game) {
   return { beginTrayDrag };
 }
 
-// 드래그 중 마우스를 따라다니는 거울 아이콘 (칸 위에서는 3D 미리보기가 대신 보임)
+// 드래그 중 마우스를 따라다니는 거울 아이콘 (칸 위 배치 미리보기)
 function moveGhost(e) {
   const g = ghost();
   g.style.display = 'block';

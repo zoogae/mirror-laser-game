@@ -22,8 +22,7 @@ html, body {
 
 button { font-family: inherit; cursor: pointer; }
 
-/* ---------------- 화면 전환 ----------------
-   body의 data-screen 값에 맞는 화면만 보임 */
+/* 화면 전환 */
 .screen { display: none; position: absolute; inset: 0; }
 body[data-screen="title"]  #screen-title,
 body[data-screen="stages"] #screen-stages,
@@ -31,9 +30,9 @@ body[data-screen="levels"] #screen-levels { display: flex; flex-direction: colum
 body[data-screen="play"]   #screen-play   { display: block; pointer-events: none; }
 
 #gl-canvas { display: block; width: 100vw; height: 100vh; }
-body:not([data-screen="play"]) #gl-canvas { visibility: hidden; }   /* 크기는 유지, 보이지만 않게 */
+body:not([data-screen="play"]) #gl-canvas { visibility: hidden; }   
 
-/* ---------------- 공통 버튼 ---------------- */
+/* 공통 버튼 */
 .btn {
   min-width: 220px;
   padding: 14px 28px;
@@ -65,7 +64,7 @@ body:not([data-screen="play"]) #gl-canvas { visibility: hidden; }   /* 크기는
 .gear { top: 16px; left: 16px; }
 .back { bottom: 16px; left: 16px; }
 
-/* ---------------- 첫 화면 ---------------- */
+/* 첫 화면 */
 .laser-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .laser-bg line {
   stroke: var(--laser);
@@ -85,7 +84,7 @@ body:not([data-screen="play"]) #gl-canvas { visibility: hidden; }   /* 크기는
 .logo-sub { margin-top: 8px; font-size: 18px; color: var(--sub); text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg); }
 .menu { margin-top: 48px; display: flex; flex-direction: column; gap: 16px; }
 
-/* ---------------- 스테이지·레벨 선택 ---------------- */
+/* 스테이지·레벨 선택 */
 .screen-title { font-size: 34px; font-weight: 800; margin-bottom: 36px; }
 .card-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; max-width: 1000px; }
 
@@ -106,13 +105,13 @@ body:not([data-screen="play"]) #gl-canvas { visibility: hidden; }   /* 크기는
 .card-sub  { font-size: 14px; color: var(--sub); }
 .card.done .card-sub { color: #16a34a; font-weight: 700; }
 
-/* 잠긴 카드: 흐리게 + 자물쇠 */
+/* 잠긴 레벨: 흐리게 + 자물쇠 */
 .card:disabled { cursor: not-allowed; background: #f3f5f8; }
 .card:disabled > span { opacity: 0.35; }
 .card .lock { position: absolute; width: 64px; height: 64px; }
 .levels .card { width: 220px; height: 160px; }
 
-/* ---------------- 플레이 화면 ---------------- */
+/* 플레이 화면 */
 #hud {
   position: absolute;
   top: 18px; left: 50%;
@@ -184,7 +183,7 @@ body:not([data-screen="play"]) #gl-canvas { visibility: hidden; }   /* 크기는
   z-index: 50;
 }
 
-/* ---------------- 창(모달) ---------------- */
+/* 창 */
 .modal {
   position: fixed; inset: 0;
   display: none; align-items: center; justify-content: center;

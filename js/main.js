@@ -10,7 +10,7 @@ import { BACKGROUND, THEMES, STAGE_THEMES, themeOf } from './themes.js';
 import * as progress from './progress.js';
 import * as ui from './ui.js';
 
-// ======================= 게임 상태 =======================
+// 게임 상태
 const game = {
   levelIndex: 0,
   level: null,        // 현재 레벨 (고정 거울 + 설치한 거울)
@@ -28,14 +28,14 @@ const game = {
 const DEFAULT_CAMERA = { azimuth: -30, elevation: 48, distance: 14 };
 const camera = { ...DEFAULT_CAMERA };
 
-// 게임판 크기에 맞춘 카메라 (7×7 기준 거리 14 → 9×9는 18)
+// 게임판 크기에 맞춘 카메라
 function resetCamera() {
   const n = game.level ? Math.max(...game.level.size) : 7;
   Object.assign(camera, DEFAULT_CAMERA, { distance: 2 * n });
 }
 
 async function main() {
-  // ---------------- WebGL 준비 ----------------
+  // WebGL 준비 
   const canvas = document.getElementById('gl-canvas');
   const gl = initGL(canvas);
   const program = createProgram(gl,
@@ -49,8 +49,7 @@ async function main() {
 
   progress.loadProgress();
 
-  // ======================= 레벨 =======================
-  // 레벨 데이터의 회전 거울은 게임판에서 빼고 "보관함"으로 옮김 → 플레이어가 직접 설치
+  // 거울 플레이어가 직접 설치
   function startLevel(index) {
     const data = LEVELS[index];
     game.levelIndex = index;
@@ -74,7 +73,7 @@ async function main() {
     ui.renderTray(game.inventory, game.totalMirrors, e => input.beginTrayDrag(e));
   }
 
-  // 칸이 비어 있는지 (벽·발사 장치·깃발·거울·설치 금지 칸이 아니어야 설치 가능)
+  // 칸이 비어 있는지 (금지 칸이 아니어야 설치 가능)
   function isFreeCell([c, r]) {
     const L = game.level;
     const same = p => p[0] === c && p[1] === r;
@@ -86,7 +85,7 @@ async function main() {
            !(L.blocked || []).some(same);
   }
 
-  // ======================= 입력에 쓰이는 동작 =======================
+  // 입력에 쓰이는 동작 
   const actions = {
     isActive: () => ui.currentScreen() === 'play' && !ui.isModalOpen() && !game.cleared,
 
@@ -94,23 +93,23 @@ async function main() {
     isPlaced:   i => !!game.level.mirrors[i]?.placed,
     select:     i => { game.selected = i; },
 
-    // 마우스 위치 → 게임판 칸 (Ray Picking: 화면의 점을 3D 광선으로 바꿔 바닥 평면과 교차)
+    // 마우스 위치 → 게임판 칸
     screenToCell(clientX, clientY) {
       if (!game.viewProj) return null;
       const rect = canvas.getBoundingClientRect();
-      const nx = ((clientX - rect.left) / rect.width) * 2 - 1;     // 정규화 장치 좌표(NDC) -1 ~ 1
+      const nx = ((clientX - rect.left) / rect.width) * 2 - 1; // 정규화 장치 좌표(NDC) -1 ~ 1
       const ny = 1 - ((clientY - rect.top) / rect.height) * 2;
       const inv = invert(game.viewProj);
       const near = transformPoint(inv, [nx, ny, -1, 1]);
       const far  = transformPoint(inv, [nx, ny,  1, 1]);
       const p0 = near.slice(0, 3).map(v => v / near[3]);
       const p1 = far.slice(0, 3).map(v => v / far[3]);
-      const t = (0 - p0[1]) / (p1[1] - p0[1]);                       // 바닥 평면 y = 0과 만나는 지점
+      const t = (0 - p0[1]) / (p1[1] - p0[1]);                       
       if (!(t > 0)) return null;
       const x = p0[0] + t * (p1[0] - p0[0]);
       const z = p0[2] + t * (p1[2] - p0[2]);
       const [w, h] = game.level.size;
-      const col = Math.round(x + (w - 1) / 2);                      // gridToWorld의 반대 계산
+      const col = Math.round(x + (w - 1) / 2);                      
       const row = Math.round(z + (h - 1) / 2);
       if (col < 0 || row < 0 || col >= w || row >= h) return null;
       return [col, row];
@@ -126,14 +125,14 @@ async function main() {
     dropMirror(cell, angle) {
       if (!cell || !isFreeCell(cell)) return false;
       game.level.mirrors.push({ pos: cell, angle, rotatable: true, placed: true });
-      if (game.lifted) game.lifted = null;   // 게임판 안에서 옮긴 경우
-      else { game.inventory--; updateTray(); }   // 보관함에서 꺼낸 경우
+      if (game.lifted) game.lifted = null;   
+      else { game.inventory--; updateTray(); }   
       game.selected = game.level.mirrors.length - 1;
       return true;
     },
 
     returnToTray() {
-      if (game.lifted) {                     // 게임판에서 들고 나온 거울 → 보관함으로
+      if (game.lifted) {                     
         game.lifted = null;
         game.inventory++;
         updateTray();
@@ -147,7 +146,6 @@ async function main() {
     rotate(delta) {
       const m = game.level.mirrors[game.selected];
       if (!m || !m.rotatable) return;
-      // 45° 단위 정수로 저장, 거울은 양면이라 0~179°로 정리
       m.angle = ((m.angle + delta) % 180 + 180) % 180;
     },
 
@@ -165,7 +163,7 @@ async function main() {
 
   const input = setupInput(canvas, camera, actions);
 
-  // ======================= 화면 이동 =======================
+  // 화면 이동 
   function goTitle() {
     ui.closeAllModals();
     ui.showScreen('title');
@@ -195,14 +193,14 @@ async function main() {
     ui.showScreen('levels');
   }
 
-  // ---------------- 버튼 연결 ----------------
+  // 버튼 연결 
   ui.on('btn-howto', () => ui.openModal('modal-howto'));
   ui.on('btn-howto-back', () => ui.closeModal('modal-howto'));
   ui.on('btn-howto-start', () => startLevel(progress.firstUnclearedIndex()));
   ui.on('btn-start', goStages);
   ui.on('btn-new', () => ui.openModal('modal-confirm'));
   ui.on('btn-confirm-no', () => ui.closeModal('modal-confirm'));
-  ui.on('btn-confirm-yes', () => {            // 새로 시작: 진행 초기화 후 1-1부터
+  ui.on('btn-confirm-yes', () => { // 새로 시작: 진행 초기화 후 1-1부터
     progress.resetProgress();
     startLevel(0);
   });
@@ -234,7 +232,7 @@ async function main() {
     }
   });
 
-  // ---------------- 클리어 처리 ----------------
+  // 클리어 
   function onCleared() {
     game.cleared = true;
     game.selected = -1;
@@ -248,7 +246,7 @@ async function main() {
     setTimeout(() => ui.showClear(msg, !!next), 700);
   }
 
-  // ======================= 그리기 =======================
+  // 그리기 
   function render() {
     requestAnimationFrame(render);
     if (ui.currentScreen() !== 'play' || !game.level) return;
@@ -262,7 +260,7 @@ async function main() {
       camera.distance * Math.sin(el),
       camera.distance * Math.cos(el) * Math.cos(az),
     ];
-    const target = [0, 0, 0.11 * Math.max(...game.level.size)];   // 게임판 중심보다 조금 앞을 바라봄 → 아래 보관함에 가리지 않게
+    const target = [0, 0, 0.11 * Math.max(...game.level.size)];   
     const view = lookAt(eye.map((v, i) => v + target[i]), target, [0, 1, 0]);
     game.viewProj = mult(projection, view);
 
@@ -279,7 +277,7 @@ async function main() {
     drawParts(gl, loc, cubeMesh, game.lastParts);
     drawParts(gl, loc, cubeMesh, buildLaser(L, game.theme, laser.paths));
 
-    // 클리어 조건: ① 모든 깃발에 레이저가 닿음 ② 보관함 거울을 모두 설치 ③ 설치한 거울 모두에 레이저가 닿음
+    // 클리어 조건: 1. 모든 깃발에 레이저가 닿음  2. 보관함 거울을 모두 설치  3. 설치한 거울 모두에 레이저가 닿음
     const placed = L.mirrors.map((m, i) => (m.placed ? i : -1)).filter(i => i >= 0);
     const litMirrors = placed.filter(i => laser.hitMirrors.has(i)).length;
     const flagsDone = isCleared(L, laser.hitTargets);

@@ -104,7 +104,7 @@ export function drawParts(gl, loc, mesh, parts) {
   }
 }
 
-// 화면에 보이지 않는 별도 버퍼(Framebuffer)에 "객체 ID 색"으로 그린 뒤 픽셀을 읽어 객체를 찾음
+// 객체를 찾기 
 export function createPickBuffer(gl) {
   const fb = gl.createFramebuffer();
   const tex = gl.createTexture();
@@ -136,8 +136,6 @@ function resizePickBuffer(gl, pick) {
 }
 
 // 부품들을 ID 색으로 그리고 (x, y) 픽셀의 ID를 반환 (0이면 아무것도 없음)
-// - pickId가 있는 부품: 빨강 채널에 ID를 담은 색 (ID / 255)
-// - 나머지 부품: 검정 (ID 0). 거울을 가리는 물체도 그려야 가려진 거울이 잘못 선택되지 않음
 export function pickAt(gl, loc, mesh, parts, pick, x, y) {
   resizePickBuffer(gl, pick);
   gl.bindFramebuffer(gl.FRAMEBUFFER, pick.fb);

@@ -1,16 +1,12 @@
-// 게임에 쓰이는 3D 모델 생성
-// - createCube(): 모든 객체의 기본이 되는 정육면체 (위치 + 법선)
-// - buildScene(level, theme, ...): 레벨 데이터와 테마로 "그릴 부품 목록"을 만듦
 import { mult, translate, scaleMat, rotateY } from './math.js';
 
-// ---------------- 기본 정육면체 ----------------
 // 한 변의 길이가 1이고 원점이 중심. 정점 36개
 export function createCube() {
   const v = [
     [-0.5, -0.5,  0.5], [ 0.5, -0.5,  0.5], [ 0.5,  0.5,  0.5], [-0.5,  0.5,  0.5],
     [-0.5, -0.5, -0.5], [ 0.5, -0.5, -0.5], [ 0.5,  0.5, -0.5], [-0.5,  0.5, -0.5],
   ];
-  // [꼭짓점 번호 4개, 면의 법선 벡터]
+
   const faces = [
     [[0, 1, 2, 3], [ 0,  0,  1]], // 앞 (+z)
     [[5, 4, 7, 6], [ 0,  0, -1]], // 뒤 (-z)
@@ -39,16 +35,13 @@ export function createCube() {
 // 레이저 높이 (거울판·발사구 높이에 맞춤)
 const LASER_Y = 0.48;
 
-// ---------------- 좌표 변환 ----------------
-// 게임판 격자 (col, row) → 3D 공간 (x, z). 게임판 중앙이 원점이 되도록 이동
-//  - col: 오른쪽(+x)으로 증가, row: 앞쪽(+z)으로 증가, 바닥 윗면은 y = 0
+// 게임판 격자 (col, row) → 3D 공간 (x, z)
 export function gridToWorld(level, col, row) {
   const [w, h] = level.size;
   return [col - (w - 1) / 2, row - (h - 1) / 2];
 }
 
-// 부품 하나: 정육면체에 적용할 모델 행렬 + 색 + 발광 정도
-// pickId: Color Picking으로 선택할 수 있는 부품의 번호 (0이면 선택 불가)
+// 부품: 정육면체에 적용할 모델 행렬 + 색 + 발광 정도
 function part(model, color, emissive = 0, pickId = 0) {
   return { model, color, emissive, pickId };
 }
@@ -63,8 +56,7 @@ function box(x, z, y0, sx, sy, sz, color, angleDeg = 0, emissive = 0, pickId = 0
   return part(model, color, emissive, pickId);
 }
 
-// ---------------- 바닥 ----------------
-// 테마의 floor 값에 따라 다른 방식으로 바닥을 만듦
+// 테마의 floor 값에 따라 바닥을 만듦
 function buildFloor(parts, level, th) {
   const [w, h] = level.size;
 
@@ -84,7 +76,7 @@ function buildFloor(parts, level, th) {
     return;
   }
 
-  // 타일형: 칸마다 상자. 받침을 채우는 판을 아래에 깔고 타일을 올림
+  // 타일형: 칸마다 상자.
   parts.push(box(0, 0, -0.35, w, 0.2, h, th.slabSide));
   for (let row = 0; row < h; row++) {
     for (let col = 0; col < w; col++) {
@@ -107,7 +99,7 @@ function buildFloor(parts, level, th) {
   }
 }
 
-// ---------------- 설치 금지 칸 ----------------
+// 설치 금지 칸
 // 레이저는 지나가지만 거울을 놓을 수 없는 칸. 테마마다 모양이 다름
 function buildBlocked(parts, x, z, th) {
   parts.push(box(x, z, 0, 0.9, 0.02, 0.9, th.blockA));
@@ -121,8 +113,7 @@ function buildBlocked(parts, x, z, th) {
   }
 }
 
-// ---------------- 벽 ----------------
-// 테마의 wall 값에 따라 다른 모양의 장애물을 만듦 (충돌 판정은 모두 같은 칸 크기)
+// 테마 wall 값에 따라 다른 모양의 장애물 
 function buildWall(parts, x, z, th) {
   switch (th.wall) {
     case 'cabinet':   // 실험 장비함: 밝은 몸통 + 회색 상판
@@ -151,12 +142,6 @@ function buildWall(parts, x, z, th) {
   }
 }
 
-// ---------------- 장면 구성 ----------------
-// th: 테마 색 (themes.js의 themeOf)
-// hitTargets: 레이저가 도달한 목표 번호(Set)
-// selected: 선택된 거울 번호 (-1이면 선택 없음)
-// hover: 드래그 중 마우스가 가리키는 칸 { cell: [col, row], valid, angle } (없으면 null)
-// hitMirrors: 레이저가 닿은 거울 번호(Set). 닿은 거울은 밝게 빛남
 export function buildScene(level, th, hitTargets = new Set(), selected = -1, hover = null, hitMirrors = new Set()) {
   const parts = [];
 
