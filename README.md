@@ -51,18 +51,27 @@ python -m http.server 5500
 ## 구조
  
 ```
-index.html        화면·창 구성
-css/style.css     디자인
-js/main.js        게임 진행
-js/renderer.js    WebGL 렌더링, Color Picking
-js/math.js        벡터·행렬
-js/objects.js     3D 모델
-js/laser.js       충돌·반사 계산
-js/levels.js      레벨 데이터
-js/themes.js      스테이지 테마
-js/input.js       입력, 드래그 앤 드롭
-js/progress.js    진행 상황 저장
-js/ui.js          화면 전환
-shaders/          GLSL 셰이더
+## 파일 구조
+
+```
+mirror-laser-game/
+├── index.html          # 화면·창 구성
+├── css/
+│   └── style.css       # 디자인
+├── shaders/
+│   ├── vertex.glsl     # 정점·법선 변환
+│   └── fragment.glsl   # 조명·발광
+└── js/
+    ├── main.js         # 게임 진행
+    ├── renderer.js     # WebGL 렌더링, Color Picking
+    ├── math.js         # 벡터·행렬
+    ├── objects.js      # 3D 모델
+    ├── laser.js        # 충돌·반사 계산
+    ├── levels.js       # 레벨 데이터
+    ├── themes.js       # 스테이지 테마
+    ├── input.js        # 입력, 드래그 앤 드롭
+    ├── progress.js     # 진행 상황 저장
+    └── ui.js           # 화면 전환
+```
 ```
  
