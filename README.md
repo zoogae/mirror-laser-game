@@ -52,8 +52,6 @@ python -m http.server 5500
  
 ```
 ## 파일 구조
-
-```
 mirror-laser-game/
 ├── index.html          # 화면·창 구성
 ├── css/
@@ -73,5 +71,5 @@ mirror-laser-game/
     ├── progress.js     # 진행 상황 저장
     └── ui.js           # 화면 전환
 ```
-```
+
  
